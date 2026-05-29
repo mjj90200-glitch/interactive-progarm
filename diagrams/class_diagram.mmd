@@ -1,0 +1,196 @@
+classDiagram
+    direction TB
+
+    class IProblemGenerator {
+        <<interface>>
+        +generate() Formula
+        +get_operator_symbol() str
+    }
+    class IStorage {
+        <<interface>>
+        +save_exercise_book(book, filename) str
+        +load_exercise_book(filename) ExerciseBook
+        +list_exercise_books() List
+        +save_practice_record(record, filename) str
+        +load_practice_record(filename) PracticeRecord
+        +list_practice_records(status) List
+        +update_practice_record(record, filename) str
+    }
+
+    class Formula {
+        <<dataclass frozen>>
+        +operand_a: int
+        +operand_b: int
+        +operator: str
+        +get_answer() int
+        +__str__() str
+        +from_string(text) Formula$
+        +from_csv_row(a,b,op) Formula$
+        +to_csv_row() str
+        +is_valid() bool
+    }
+
+    class ExerciseBook {
+        -_formulas: List~Formula~
+        +name: str
+        +problem_type: str
+        +created_at: datetime
+        +add(formula) None
+        +add_batch(formulas) None
+        +__iter__() Iterator
+        +__len__() int
+        +__getitem__(index) Formula
+        +get_formulas() List
+        +is_empty() bool
+        +count_by_operator() dict
+    }
+
+    class PracticeRecord {
+        -_entries: List~AnswerEntry~
+        +student_name: str
+        +exercise_name: str
+        +timestamp: datetime
+        +status: str
+        +add_entry(entry) None
+        +add_entries(entries) None
+        +add_entry_from_answer(index, formula, answer) None
+        +__iter__() Iterator
+        +__len__() int
+        +total_count: int
+        +answers: List~int~
+        +get_entries() List
+    }
+
+    class AnswerEntry {
+        <<dataclass>>
+        +index: int
+        +formula: Formula
+        +student_answer: int
+        +correct_answer: int
+        +is_correct: bool
+        +to_csv_row() str
+        +from_csv_row(row) AnswerEntry$
+    }
+
+    class GradedResult {
+        <<dataclass>>
+        +total: int
+        +correct: int
+        +wrong_entries: List
+        +wrong: int
+        +score_percent: float
+    }
+
+    class StudentStats {
+        +name: str
+        +total_exercises: int
+        +scores: List
+        +all_wrong_entries: List
+        +avg_score: float
+        +max_score: float
+        +min_score: float
+        +total_wrong: int
+        +add_record(record) None
+    }
+
+    class AdditionStrategy {
+        +generate() Formula
+        +get_operator_symbol() str
+    }
+    class SubtractionStrategy {
+        +generate() Formula
+        +get_operator_symbol() str
+    }
+
+    class ProblemGenerator {
+        +MAX_GENERATION_ATTEMPTS$: int
+        +generate_exercise_book(count, type, unique) ExerciseBook
+        +get_supported_types() List$
+        +get_type_label(type) str$
+        -_generate_with_strategy(book, count, strategy, unique) None
+        -_generate_mixed(book, count, unique) None
+    }
+    class Grader {
+        +grade_practice(record, book) GradedResult
+        +parse_answers_text(text, count) List$
+        +parse_answers_csv(text) List$
+    }
+    class StatisticsAnalyzer {
+        +analyze(records) Dict
+        +find_weakest_exercise(records, name) PracticeRecord
+        +get_wrong_formulas_by_operator(records) Dict
+    }
+    class ErrorReviewGenerator {
+        +generate_from_record(record) ExerciseBook
+        +generate_from_records(records, name) ExerciseBook
+        +generate_from_weakest(records, name) ExerciseBook
+    }
+
+    class CsvStorage {
+        -_data_dir: str
+        -_exercise_dir: str
+        -_record_dir: str
+        +save_exercise_book(book, filename) str
+        +load_exercise_book(filename) ExerciseBook
+        +list_exercise_books() List
+        +save_practice_record(record, filename) str
+        +load_practice_record(filename) PracticeRecord
+        +list_practice_records(status) List
+        +update_practice_record(record, filename) str
+        -_ensure_dirs() None
+        -_write_record_csv(filepath, record) None
+        -_guess_type_from_filename(filename) str$
+    }
+
+    class MenuController {
+        -_generator: ProblemGenerator
+        -_grader: Grader
+        -_storage: CsvStorage
+        -_analyzer: StatisticsAnalyzer
+        -_error_review: ErrorReviewGenerator
+        -_current_book: ExerciseBook
+        -_current_record: PracticeRecord
+        -_MENU_ACTIONS: Dict
+        +run() None
+        -_do_generate() bool
+        -_do_select_and_print() bool
+        -_do_edit_and_save() bool
+        -_do_grade_one() bool
+        -_do_grade_all() bool
+        -_do_interactive_practice() bool
+    }
+
+    IProblemGenerator <|.. AdditionStrategy : implements
+    IProblemGenerator <|.. SubtractionStrategy : implements
+    IStorage <|.. CsvStorage : implements
+
+    ExerciseBook o-- Formula : contains N
+    PracticeRecord o-- AnswerEntry : contains N
+    AnswerEntry --> Formula : references 1
+
+    AdditionStrategy ..> Formula : creates
+    SubtractionStrategy ..> Formula : creates
+
+    ProblemGenerator --> IProblemGenerator : uses
+    ProblemGenerator ..> AdditionStrategy : creates
+    ProblemGenerator ..> SubtractionStrategy : creates
+    ProblemGenerator ..> ExerciseBook : creates
+
+    Grader ..> GradedResult : produces
+    Grader --> PracticeRecord : modifies
+
+    StatisticsAnalyzer ..> StudentStats : creates
+    StatisticsAnalyzer --> PracticeRecord : reads
+    ErrorReviewGenerator --> PracticeRecord : reads
+    ErrorReviewGenerator ..> ExerciseBook : creates
+
+    CsvStorage ..> ExerciseBook : reads/writes
+    CsvStorage ..> PracticeRecord : reads/writes
+
+    MenuController --> ProblemGenerator : holds
+    MenuController --> Grader : holds
+    MenuController --> CsvStorage : holds
+    MenuController --> StatisticsAnalyzer : holds
+    MenuController --> ErrorReviewGenerator : holds
+    MenuController --> ExerciseBook : holds current
+    MenuController --> PracticeRecord : holds current

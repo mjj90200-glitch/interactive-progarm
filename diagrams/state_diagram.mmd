@@ -1,0 +1,140 @@
+stateDiagram-v2
+    [*] --> MainMenu
+
+    state MainMenu {
+        [*] --> ShowBanner
+        ShowBanner --> MainLoop
+    }
+
+    state MainLoop {
+        ShowMenu --> WaitInput
+        WaitInput --> Dispatch : valid [0-6]
+        WaitInput --> ShowMenu : invalid -> show warning
+    }
+
+    MainMenu --> MainLoop
+
+    Dispatch --> Feature1 : choice = 1
+    Dispatch --> Feature2 : choice = 2
+    Dispatch --> Feature3 : choice = 3
+    Dispatch --> Feature4 : choice = 4
+    Dispatch --> Feature5 : choice = 5
+    Dispatch --> Feature6 : choice = 6
+    Dispatch --> Exit : choice = 0
+
+    state Feature1 {
+        [*] --> F1_SelectType
+        F1_SelectType --> F1_ValidType
+        F1_ValidType --> F1_BackToMenu : invalid
+        F1_ValidType --> F1_InputCount : valid
+        F1_InputCount --> F1_FallbackCount
+        F1_FallbackCount --> F1_Generate : count ok
+        F1_FallbackCount --> F1_Generate : bad count -> default 50
+        F1_Generate --> F1_CatchError
+        F1_CatchError --> F1_ShowResult : success
+        F1_CatchError --> F1_PrintError : RuntimeError/ValueError
+        F1_ShowResult --> F1_AutoSave
+        F1_AutoSave --> [*]
+        F1_PrintError --> [*]
+        F1_BackToMenu --> [*]
+    }
+
+    state Feature2 {
+        [*] --> F2_ListFiles
+        F2_ListFiles --> F2_CheckFiles
+        F2_CheckFiles --> F2_BackToMenu : no files
+        F2_CheckFiles --> F2_SelectFile : has files
+        F2_SelectFile --> F2_ValidateIndex
+        F2_ValidateIndex --> F2_BackToMenu : invalid
+        F2_ValidateIndex --> F2_LoadFile : valid
+        F2_LoadFile --> F2_CatchError
+        F2_CatchError --> F2_PrintBook : success
+        F2_CatchError --> F2_PrintError : FileNotFoundError/IOError
+        F2_PrintBook --> [*]
+        F2_PrintError --> [*]
+        F2_BackToMenu --> [*]
+    }
+
+    state Feature3 {
+        [*] --> F3_ListBooks
+        F3_ListBooks --> F3_CheckBooks
+        F3_CheckBooks --> F3_BackToMenu : no books
+        F3_CheckBooks --> F3_SelectAndLoad : has books
+        F3_SelectAndLoad --> F3_InputStudent
+        F3_InputStudent --> F3_CheckName
+        F3_CheckName --> F3_BackToMenu : empty name
+        F3_CheckName --> F3_EnterAnswers : name ok
+        F3_EnterAnswers --> F3_RetryLoop : non-int input
+        F3_RetryLoop --> F3_EnterAnswers : retry
+        F3_EnterAnswers --> F3_SaveRecord : all done
+        F3_SaveRecord --> F3_CatchError
+        F3_CatchError --> F3_PrintSuccess : status=pending
+        F3_CatchError --> F3_PrintError : IOError
+        F3_PrintSuccess --> [*]
+        F3_PrintError --> [*]
+        F3_BackToMenu --> [*]
+    }
+
+    state Feature4 {
+        [*] --> F4_ListPending
+        F4_ListPending --> F4_CheckPending
+        F4_CheckPending --> F4_BackToMenu : none pending
+        F4_CheckPending --> F4_SelectRecord : has pending
+        F4_SelectRecord --> F4_ValidateIndex
+        F4_ValidateIndex --> F4_BackToMenu : invalid
+        F4_ValidateIndex --> F4_LoadRecord : valid
+        F4_LoadRecord --> F4_MatchBook
+        F4_MatchBook --> F4_BackToMenu : book not found
+        F4_MatchBook --> F4_Grade : book found
+        F4_Grade --> F4_UpdateCSV
+        F4_UpdateCSV --> F4_ShowResult
+        F4_ShowResult --> [*]
+        F4_BackToMenu --> [*]
+    }
+
+    state Feature5 {
+        [*] --> F5_ListPending
+        F5_ListPending --> F5_CheckPending
+        F5_CheckPending --> F5_BackToMenu : none pending
+        F5_CheckPending --> F5_CacheBooks : has pending
+        F5_CacheBooks --> F5_BatchLoop
+        F5_BatchLoop --> F5_SingleError
+        F5_SingleError --> F5_BatchLoop : ok -> next
+        F5_SingleError --> F5_CollectError : fail -> continue
+        F5_BatchLoop --> F5_Summary : all done
+        F5_Summary --> [*]
+        F5_BackToMenu --> [*]
+    }
+
+    state Feature6 {
+        [*] --> F6_ListBooks
+        F6_ListBooks --> F6_CheckBooks
+        F6_CheckBooks --> F6_BackToMenu : no books
+        F6_CheckBooks --> F6_SelectAndLoad : has books
+        F6_SelectAndLoad --> F6_ReadyPrompt
+        F6_ReadyPrompt --> F6_ShowQuestion
+        F6_ShowQuestion --> F6_InputAnswer
+        F6_InputAnswer --> F6_Retry : non-int
+        F6_Retry --> F6_InputAnswer : retry
+        F6_InputAnswer --> F6_ShowQuestion : next question
+        F6_InputAnswer --> F6_Grade : all done
+        F6_Grade --> F6_ShowScore
+        F6_ShowScore --> F6_AutoSave
+        F6_AutoSave --> [*]
+        F6_BackToMenu --> [*]
+    }
+
+    state Exit {
+        [*] --> PrintBye
+        PrintBye --> [*]
+    }
+
+    Feature1 --> MainLoop
+    Feature2 --> MainLoop
+    Feature3 --> MainLoop
+    Feature4 --> MainLoop
+    Feature5 --> MainLoop
+    Feature6 --> MainLoop
+    Exit --> ProgramEnd
+
+    ProgramEnd --> [*]
