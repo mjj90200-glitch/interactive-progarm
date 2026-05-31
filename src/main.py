@@ -1,12 +1,12 @@
 """Composition Root -- single entry point for the application."""
 
-from src.cli.menu_controller import MenuController
+from src.gui.main_window import MainWindow
 
 
 def main() -> None:
-    """Create controller and start the main loop."""
-    controller = MenuController()
-    controller.run()
+    """Create the GUI main window and start the event loop."""
+    app = MainWindow()
+    app.run()
 
 
 if __name__ == "__main__":
