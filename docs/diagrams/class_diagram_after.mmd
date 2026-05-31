@@ -1,0 +1,186 @@
+classDiagram
+    direction TB
+
+    class MenuController {
+        -_console: IConsole
+        -_storage: IStorage
+        -_generator: ProblemGenerator
+        -_grader: Grader
+        -_analyzer: StatisticsAnalyzer
+        -_error_review: ErrorReviewGenerator
+        -_file_selector: FileSelector
+        -_presenter: ResultPresenter
+        +run() None
+        -_do_generate() bool
+        -_do_select_and_print() bool
+        -_do_edit_and_save() bool
+        -_do_grade_one() bool
+        -_do_grade_all() bool
+        -_do_interactive_practice() bool
+    }
+
+    class InteractiveSession {
+        -_console: IConsole
+        -_book: ExerciseBook
+        -_student_name: str
+        +run_session() PracticeRecord
+        -_prompt_one_answer(index, formula) int
+    }
+
+    class ResultPresenter {
+        -_console: IConsole
+        +show_grading_result(result, student, exercise) None
+        +show_practice_completed(result, student) None
+        +show_batch_progress(result, student, exercise) None
+        +show_batch_summary(graded, errors) None
+    }
+
+    class FileSelector {
+        -_console: IConsole
+        -_storage: IStorage
+        +select_exercise_book() ExerciseBook
+        +select_practice_record() PracticeRecord
+    }
+
+    class IConsole {
+        <<interface>>
+        +print(text) None
+        +input(prompt) str
+        +show_banner() None
+        +show_separator() None
+    }
+
+    class ConsoleUI {
+        +print(text) None
+        +input(prompt) str
+        +show_banner() None
+        +show_separator() None
+    }
+
+    class IStorage {
+        <<interface>>
+        +save_exercise_book(book, filename) str
+        +load_exercise_book(filename) ExerciseBook
+        +list_exercise_books() List
+        +save_practice_record(record, filename) str
+        +load_practice_record(filename) PracticeRecord
+        +list_practice_records(status) List
+        +update_practice_record(record, filename) str
+    }
+
+    class IProblemGenerator {
+        <<interface>>
+        +generate() Formula
+        +get_operator_symbol() str
+    }
+
+    class ProblemGenerator {
+        +generate_exercise_book(count, type, unique) ExerciseBook
+        -_generate_with_strategy(book, count, strategy, unique)
+        -_generate_mixed(book, count, unique)
+    }
+
+    class Grader {
+        +grade_practice(record, book) GradedResult
+    }
+
+    class ErrorReviewGenerator {
+        +generate_from_record(record) ExerciseBook
+        +generate_from_records(records, name) ExerciseBook
+        +generate_from_weakest(records, name) ExerciseBook
+    }
+
+    class StatisticsAnalyzer {
+        +analyze(records) Dict
+        +find_weakest_exercise(records, name) PracticeRecord
+        +get_wrong_formulas_by_operator(records) Dict
+    }
+
+    class ScoreCalculator {
+        <<utility>>
+        +calculate_score(record) float
+    }
+
+    class AdditionStrategy {
+        +generate() Formula
+        +get_operator_symbol() str
+    }
+
+    class SubtractionStrategy {
+        +generate() Formula
+        +get_operator_symbol() str
+    }
+
+    class CsvStorage {
+        +save_exercise_book(book) str
+        +load_exercise_book(filename) ExerciseBook
+        +list_exercise_books() List
+        +save_practice_record(record) str
+        +load_practice_record(filename) PracticeRecord
+        +list_practice_records(status) List
+        +update_practice_record(record, filename) str
+    }
+
+    class Formula {
+        <<frozen dataclass>>
+        +get_answer() int
+        +is_valid() bool
+    }
+
+    class ExerciseBook {
+        +add(formula) None
+        +get_formulas() List
+        +count_by_operator() dict
+    }
+
+    class PracticeRecord {
+        +add_entry(entry) None
+        +get_entries() List
+    }
+
+    class AnswerEntry {
+        +index: int
+        +formula: Formula
+        +student_answer: int
+        +is_correct: bool
+    }
+
+    class GradedResult {
+        +total: int
+        +correct: int
+        +score_percent: float
+        +wrong_entries: List
+    }
+
+    MenuController --> IConsole : 依赖注入
+    MenuController --> IStorage : 依赖注入
+    MenuController --> ProblemGenerator : 依赖注入
+    MenuController --> Grader : 依赖注入
+    MenuController --> StatisticsAnalyzer : 依赖注入
+    MenuController --> ErrorReviewGenerator : 依赖注入
+    MenuController --> InteractiveSession : 依赖注入
+    MenuController --> ResultPresenter : 依赖注入
+    MenuController --> FileSelector : 依赖注入
+
+    ConsoleUI ..|> IConsole
+    CsvStorage ..|> IStorage
+    AdditionStrategy ..|> IProblemGenerator
+    SubtractionStrategy ..|> IProblemGenerator
+
+    FileSelector --> IConsole : 使用
+    FileSelector --> IStorage : 使用
+    InteractiveSession --> IConsole : 使用
+    InteractiveSession --> ExerciseBook : 读取
+    ResultPresenter --> IConsole : 使用
+
+    ProblemGenerator --> IProblemGenerator : 使用策略
+    ProblemGenerator --> ExerciseBook : 创建
+    Grader --> GradedResult : 创建
+    ErrorReviewGenerator --> ExerciseBook : 创建
+    ErrorReviewGenerator ..> ScoreCalculator : 使用
+    StatisticsAnalyzer ..> ScoreCalculator : 使用
+
+    ExerciseBook *-- Formula : 组合
+    PracticeRecord *-- AnswerEntry : 组合
+    AnswerEntry --> Formula : 关联
+    GradedResult *-- AnswerEntry : 组合

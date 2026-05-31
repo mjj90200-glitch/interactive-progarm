@@ -1,0 +1,153 @@
+classDiagram
+    direction TB
+
+    class MenuController {
+        -_generator: ProblemGenerator
+        -_grader: Grader
+        -_storage: CsvStorage
+        -_analyzer: StatisticsAnalyzer
+        -_error_review: ErrorReviewGenerator
+        -_current_book: ExerciseBook
+        -_current_record: PracticeRecord
+        -_MENU_ACTIONS: Dict
+        +run() None
+        -_print_banner() None
+        -_print_menu() None
+        -_do_generate() bool
+        -_do_select_and_print() bool
+        -_do_edit_and_save() bool
+        -_do_grade_one() bool
+        -_do_grade_all() bool
+        -_do_interactive_practice() bool
+        -_do_exit() bool
+    }
+
+    class ProblemGenerator {
+        +generate_exercise_book(count, type, unique) ExerciseBook
+        -_generate_with_strategy(book, count, strategy, unique)
+        -_generate_mixed(book, count, unique)
+        +get_supported_types() List
+        +get_type_label(type) str
+    }
+
+    class Grader {
+        +grade_practice(record, book) GradedResult
+        +parse_answers_text(text, count) List~int~
+        +parse_answers_csv(text) List~int~
+    }
+
+    class ErrorReviewGenerator {
+        +generate_from_record(record) ExerciseBook
+        +generate_from_records(records, name) ExerciseBook
+        +generate_from_weakest(records, name) ExerciseBook
+    }
+
+    class StatisticsAnalyzer {
+        +analyze(records) Dict
+        +find_weakest_exercise(records, name) PracticeRecord
+        +get_wrong_formulas_by_operator(records) Dict
+    }
+
+    class CsvStorage {
+        +save_exercise_book(book) str
+        +load_exercise_book(filename) ExerciseBook
+        +list_exercise_books() List
+        +save_practice_record(record) str
+        +load_practice_record(filename) PracticeRecord
+        +list_practice_records(status) List
+        +update_practice_record(record, filename) str
+    }
+
+    class IStorage {
+        <<interface>>
+        +save_exercise_book(book, filename) str
+        +load_exercise_book(filename) ExerciseBook
+        +list_exercise_books() List
+        +save_practice_record(record, filename) str
+        +load_practice_record(filename) PracticeRecord
+        +list_practice_records(status) List
+        +update_practice_record(record, filename) str
+    }
+
+    class IProblemGenerator {
+        <<interface>>
+        +generate() Formula
+        +get_operator_symbol() str
+    }
+
+    class AdditionStrategy {
+        +generate() Formula
+        +get_operator_symbol() str
+    }
+
+    class SubtractionStrategy {
+        +generate() Formula
+        +get_operator_symbol() str
+    }
+
+    class Formula {
+        <<frozen dataclass>>
+        +operand_a: int
+        +operand_b: int
+        +operator: str
+        +get_answer() int
+        +is_valid() bool
+    }
+
+    class ExerciseBook {
+        +name: str
+        +problem_type: str
+        +created_at: datetime
+        +add(formula) None
+        +get_formulas() List
+        +count_by_operator() dict
+    }
+
+    class PracticeRecord {
+        +student_name: str
+        +exercise_name: str
+        +status: str
+        +add_entry(entry) None
+        +get_entries() List
+    }
+
+    class AnswerEntry {
+        +index: int
+        +formula: Formula
+        +student_answer: int
+        +is_correct: bool
+    }
+
+    class GradedResult {
+        +total: int
+        +correct: int
+        +score_percent: float
+        +wrong_entries: List
+    }
+
+    MenuController ..> ProblemGenerator : 直接new
+    MenuController ..> Grader : 直接new
+    MenuController ..> CsvStorage : 直接new
+    MenuController ..> StatisticsAnalyzer : 直接new
+    MenuController ..> ErrorReviewGenerator : 直接new
+    MenuController ..> ExerciseBook : 状态持有
+    MenuController ..> PracticeRecord : 状态持有
+
+    ProblemGenerator ..> AdditionStrategy
+    ProblemGenerator ..> SubtractionStrategy
+    ProblemGenerator ..> ExerciseBook : 创建
+
+    Grader ..> PracticeRecord : 修改
+    Grader ..> GradedResult : 创建
+    Grader ..> ExerciseBook : 读取答案
+
+    CsvStorage ..|> IStorage
+    AdditionStrategy ..|> IProblemGenerator
+    SubtractionStrategy ..|> IProblemGenerator
+
+    ExerciseBook *-- Formula : 组合
+    PracticeRecord *-- AnswerEntry : 组合
+    AnswerEntry --> Formula : 关联
+    GradedResult *-- AnswerEntry : 组合
+    ErrorReviewGenerator ..> ExerciseBook : 创建
+    StatisticsAnalyzer ..> PracticeRecord : 读取
