@@ -3,6 +3,7 @@ from typing import List, Optional
 
 from src.models.exercise_book import ExerciseBook
 from src.models.practice_record import PracticeRecord
+from src.services.score_calculator import calculate_score
 
 
 class ErrorReviewGenerator:
@@ -74,10 +75,5 @@ class ErrorReviewGenerator:
         if not target:
             return None
 
-        def score(r: PracticeRecord) -> float:
-            correct = sum(1 for e in r if e.is_correct)
-            total = r.total_count
-            return (correct / total * 100) if total > 0 else 0.0
-
-        weakest = min(target, key=score)
+        weakest = min(target, key=calculate_score)
         return self.generate_from_record(weakest)

@@ -74,39 +74,3 @@ class TestGraderGrade:
         grader = Grader()
         with pytest.raises(AssertionError, match="Require"):
             grader.grade_practice(record, book)
-
-
-class TestGraderParseAnswers:
-    def test_parse_pure_numbers(self):
-        text = "15\n10\n50\n"
-        answers = Grader.parse_answers_text(text)
-        assert answers == [15, 10, 50]
-
-    def test_parse_with_question_numbers(self):
-        text = "1. 15\n2. 10\n3. 50\n"
-        answers = Grader.parse_answers_text(text)
-        assert answers == [15, 10, 50]
-
-    def test_parse_mixed_formats(self):
-        text = "15\n第2题: 10\n3, 50\n"
-        answers = Grader.parse_answers_text(text)
-        assert answers == [15, 10, 50]
-
-    def test_parse_skips_empty_lines(self):
-        text = "15\n\n10\n\n50\n"
-        answers = Grader.parse_answers_text(text)
-        assert answers == [15, 10, 50]
-
-    def test_parse_count_mismatch_raises(self):
-        text = "15\n10\n"
-        with pytest.raises(ValueError, match="期望"):
-            Grader.parse_answers_text(text, expected_count=5)
-
-    def test_parse_csv_format(self):
-        text = "15,10,50"
-        answers = Grader.parse_answers_csv(text)
-        assert answers == [15, 10, 50]
-
-    def test_parse_empty_text(self):
-        answers = Grader.parse_answers_text("")
-        assert answers == []

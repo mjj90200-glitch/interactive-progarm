@@ -2,6 +2,7 @@
 import os
 import pytest
 from src.cli.menu_controller import MenuController
+from src.models.practice_record import PracticeRecord
 
 TEST_DATA_DIR = "test_menu_data"
 
@@ -26,44 +27,52 @@ class TestMenuControllerInit:
     def test_menu_actions_have_7_items(self, controller):
         assert len(controller._MENU_ACTIONS) == 7
 
-    def test_current_book_initially_none(self, controller):
-        assert controller._current_book is None
+    def test_controller_has_file_selector(self, controller):
+        assert controller._file_selector is not None
 
-    def test_current_record_initially_none(self, controller):
-        assert controller._current_record is None
+    def test_controller_has_result_presenter(self, controller):
+        assert controller._presenter is not None
 
 
 class TestFeature1Generate:
     def test_generate_addition_book(self, controller):
-        controller._do_generate_addition(50)
-        assert controller._current_book is not None
-        assert len(controller._current_book) == 50
-        assert controller._current_book.problem_type == "addition"
+        book = controller._generator.generate_exercise_book(
+            count=50, problem_type="addition",
+        )
+        assert book is not None
+        assert len(book) == 50
+        assert book.problem_type == "addition"
 
     def test_generate_subtraction_book(self, controller):
-        controller._do_generate_subtraction(30)
-        assert controller._current_book is not None
-        assert len(controller._current_book) == 30
-        assert controller._current_book.problem_type == "subtraction"
+        book = controller._generator.generate_exercise_book(
+            count=30, problem_type="subtraction",
+        )
+        assert book is not None
+        assert len(book) == 30
+        assert book.problem_type == "subtraction"
 
     def test_generate_mixed_book(self, controller):
-        controller._do_generate_mixed(20)
-        assert controller._current_book is not None
-        assert len(controller._current_book) == 20
-        assert controller._current_book.problem_type == "mixed"
+        book = controller._generator.generate_exercise_book(
+            count=20, problem_type="mixed",
+        )
+        assert book is not None
+        assert len(book) == 20
+        assert book.problem_type == "mixed"
 
     def test_generate_all_unique(self, controller):
-        controller._do_generate_addition(50)
-        formulas = [str(f) for f in controller._current_book]
+        book = controller._generator.generate_exercise_book(
+            count=50, problem_type="addition",
+        )
+        formulas = [str(f) for f in book]
         assert len(formulas) == len(set(formulas))
 
 
 class TestFeature3EditAndSave:
     def test_create_pending_record(self, controller):
-        controller._do_generate_addition(5)
-        book = controller._current_book
+        book = controller._generator.generate_exercise_book(
+            count=5, problem_type="addition",
+        )
 
-        from src.models.practice_record import PracticeRecord
         record = PracticeRecord("小明", book.name)
         for i, f in enumerate(book, start=1):
             record.add_entry_from_answer(i, f, f.get_answer())
@@ -81,10 +90,10 @@ class TestFeature3EditAndSave:
 
 class TestFeature4GradeOne:
     def test_grade_pending_record(self, controller):
-        controller._do_generate_addition(5)
-        book = controller._current_book
+        book = controller._generator.generate_exercise_book(
+            count=5, problem_type="addition",
+        )
 
-        from src.models.practice_record import PracticeRecord
         record = PracticeRecord("小明", book.name)
         for i, f in enumerate(book, start=1):
             record.add_entry_from_answer(i, f, f.get_answer())
@@ -104,10 +113,10 @@ class TestFeature4GradeOne:
 
 class TestFeature5BatchGrade:
     def test_batch_grade_all_pending(self, controller):
-        controller._do_generate_addition(5)
-        book = controller._current_book
+        book = controller._generator.generate_exercise_book(
+            count=5, problem_type="addition",
+        )
 
-        from src.models.practice_record import PracticeRecord
         for student in ["小明", "小红", "小刚"]:
             record = PracticeRecord(student, book.name)
             for i, f in enumerate(book, start=1):
@@ -130,10 +139,10 @@ class TestFeature5BatchGrade:
 
 class TestFeature6InteractivePractice:
     def test_graded_directly_after_practice(self, controller):
-        controller._do_generate_addition(5)
-        book = controller._current_book
+        book = controller._generator.generate_exercise_book(
+            count=5, problem_type="addition",
+        )
 
-        from src.models.practice_record import PracticeRecord
         record = PracticeRecord("小明", book.name)
         for i, f in enumerate(book, start=1):
             record.add_entry_from_answer(i, f, f.get_answer())
@@ -143,10 +152,10 @@ class TestFeature6InteractivePractice:
         assert record.status == "graded"
 
     def test_partial_correct_practice(self, controller):
-        controller._do_generate_addition(5)
-        book = controller._current_book
+        book = controller._generator.generate_exercise_book(
+            count=5, problem_type="addition",
+        )
 
-        from src.models.practice_record import PracticeRecord
         record = PracticeRecord("小明", book.name)
         for i, f in enumerate(book, start=1):
             if i <= 3:
