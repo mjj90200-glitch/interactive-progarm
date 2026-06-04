@@ -53,7 +53,7 @@ class AnswerLogDAO(BaseDAO, IAnswerLogRepository):
         """查询某学生所有错题（is_correct=0），跨会话去重。"""
         rows = self._conn.execute(
             "SELECT DISTINCT "
-            "q.id, q.operand_a, q.operator, q.operand_b, q.correct_answer "
+            "q.operand_a, q.operator, q.operand_b, q.correct_answer "
             "FROM answer_log al "
             "JOIN practice_session ps ON al.session_id = ps.id "
             "JOIN question q ON al.question_id = q.id "
