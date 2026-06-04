@@ -16,13 +16,18 @@ class AnswerLogDAO(BaseDAO, IAnswerLogRepository):
         if not entries:
             return
 
+        if len(question_ids) != len(entries):
+            raise ValueError(
+                f"question_ids 长度 ({len(question_ids)}) 与 "
+                f"entries 长度 ({len(entries)}) 不一致"
+            )
+
         rows = [
             (
                 session_id,
                 qid,
                 entry.student_answer,
-                entry.correct_answer if entry.correct_answer
-                else entry.formula.get_answer(),
+                entry.formula.get_answer(),
                 1 if entry.is_correct else 0,
                 0.0,
             )

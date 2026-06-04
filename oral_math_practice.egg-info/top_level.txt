@@ -1,0 +1,7 @@
+build
+data
+diagrams
+dist
+docs
+src
+tests

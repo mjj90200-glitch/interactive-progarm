@@ -2,7 +2,7 @@
 """练习会话表数据访问对象。"""
 from typing import Any, Dict, List, Optional
 from src.interfaces.repository import ISessionRepository
-from src.storage.dao.base_dao import BaseDAO
+from src.storage.dao.base_dao import BaseDAO, DataAccessException
 
 
 class SessionDAO(BaseDAO, ISessionRepository):
@@ -26,12 +26,16 @@ class SessionDAO(BaseDAO, ISessionRepository):
                      graded_at: str) -> None:
         """批改后更新状态、得分、批改时间。"""
         def _do():
-            self._conn.execute(
+            cursor = self._conn.execute(
                 "UPDATE practice_session "
                 "SET status = 'graded', total_score = ?, graded_at = ? "
                 "WHERE id = ?",
                 (total_score, graded_at, session_id),
             )
+            if cursor.rowcount == 0:
+                raise DataAccessException(
+                    f"会话 id={session_id} 不存在，无法更新批改状态"
+                )
 
         self._execute_in_transaction(_do)
 

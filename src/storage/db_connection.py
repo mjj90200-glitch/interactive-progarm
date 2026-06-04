@@ -2,7 +2,7 @@
 import os
 import sqlite3
 import threading
-from typing import Dict
+from typing import Dict, Optional
 
 
 class DatabaseConnection:
@@ -17,7 +17,7 @@ class DatabaseConnection:
 
     def __init__(self, db_path: str) -> None:
         self._db_path = db_path
-        self._connection: sqlite3.Connection | None = None
+        self._connection: Optional[sqlite3.Connection] = None
         self._lock = threading.Lock()
 
     def get_connection(self) -> sqlite3.Connection:
